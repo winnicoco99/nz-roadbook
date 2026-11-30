@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f6f4ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="南岛路书">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
@@ -16,6 +16,8 @@
 :root{--bg:#f6f4ef;--card:#fff;--text:#1d1d1f;--sec:#6e6e73;--line:#e6e2d8;--accent:#c2410c;
   --stay:#1f2937;--spot:#dc2626;--food:#d97706;--transport:#6b7280;--tabh:58px;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+/* 状态栏区域：深色底，白色时间/电量看得清；页面内容从它下面开始 */
+body:before{content:"";position:fixed;left:0;right:0;top:0;height:var(--safe-t);background:#1f2937;z-index:3000;pointer-events:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
   font:15px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB",sans-serif}
@@ -31,7 +33,7 @@ button{font:inherit;color:inherit}
 #tabs button.on{color:var(--accent);font-weight:700}
 
 /* ===== Tab 1 行程 ===== */
-#list{padding:0 16px 28px}
+#list{padding:var(--safe-t) 16px 28px}
 .hero{padding-top:18px}
 .hero h1{font-size:28px;margin:0;letter-spacing:.5px}
 .hero .sub{color:var(--sec);font-size:13px;margin-top:4px}
@@ -85,7 +87,7 @@ button{font:inherit;color:inherit}
 .nv-b.ghost{background:none;color:var(--sec);font-weight:600}
 
 /* 每日跳转 */
-#jump{position:sticky;top:0;z-index:50;margin:0 -16px;padding:calc(var(--safe-t) + 8px) 12px 8px;background:rgba(246,244,239,.96);backdrop-filter:blur(10px);
+#jump{position:sticky;top:var(--safe-t);z-index:50;margin:0 -16px;padding:8px 12px;background:rgba(246,244,239,.96);backdrop-filter:blur(10px);
   display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
 #jump::-webkit-scrollbar{display:none}
 #jump button{flex-shrink:0;border:0;border-radius:16px;padding:5px 11px;font-size:13px;font-weight:600;background:#fff;cursor:pointer;white-space:nowrap;box-shadow:0 0 0 1px var(--line) inset}
@@ -179,7 +181,7 @@ button{font:inherit;color:inherit}
 </nav>
 
 <script src="vendor/leaflet.js"></script>
-<script src="data.js?v=5"></script>
+<script src="data.js?v=6"></script>
 <script>
 const TYPE = {
   spot:{name:'景点',color:'var(--spot)',hex:'#dc2626'},
@@ -379,7 +381,7 @@ function jumpDay(id){
   const view = document.getElementById('listview');
   const bar = document.getElementById('jump');
   const el = document.getElementById('day' + id);
-  const y = el.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop - bar.offsetHeight - 8;
+  const y = el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom + view.scrollTop - 8;
   smoothTo(view, 'scrollTop', Math.max(0, y));
   const chip = bar.children[DAYS.findIndex(d => d.id === id)];
   if (chip) smoothTo(bar, 'scrollLeft', Math.max(0, chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2));
@@ -410,6 +412,15 @@ document.getElementById('tabs').onclick = e => {
   else go(b.dataset.tab);
 };
 
+(function fixSafeTop(){
+  // 主屏模式下如果系统没给出顶部安全区，按灵动岛机型的高度留出来
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden';
+  document.body.appendChild(p);
+  const h = p.offsetHeight; p.remove();
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (standalone && h < 20) document.documentElement.style.setProperty('--safe-t', '54px');
+})();
 renderList();
 renderBook();
 function renderBook(){
